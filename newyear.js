@@ -13,10 +13,13 @@
   if (!inSeason && !preview) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+  // The year being celebrated: next year until 31 December, then the current one
+  const year = now.getFullYear() + (month === 1 ? 0 : 1);
+
   const CSS = `
     .ny-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
     .ny-sky { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
-    .ny-flight { position: absolute; left: 0; top: 0; width: clamp(430px, 60vw, 850px); visibility: hidden; will-change: transform; }
+    .ny-flight { position: absolute; left: 0; top: 0; width: clamp(470px, 65vw, 925px); visibility: hidden; will-change: transform; }
     .ny-flight svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 10px rgba(42, 20, 24, 0.18)); }
     .ny-flight * { transform-box: view-box; }
     .ny-bob { animation: ny-bob 2.6s ease-in-out infinite alternate; }
@@ -65,15 +68,15 @@
       d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z"/>`;
 
   const SCENE = `
-    <svg viewBox="-275 0 915 190" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="-357 0 997 190" xmlns="http://www.w3.org/2000/svg">
       <!-- greeting banner towed by the sleigh -->
       <g class="ny-banner" style="transform-origin:54px 94px">
         <path d="M54 94 L6 73 M54 94 L6 117" stroke="#7a1626" stroke-width="2.2"/>
-        <path d="M6 70 C-40 56 -80 84 -130 70 S-220 56 -268 70 L-248 95 L-268 120 C-220 106 -180 134 -130 120 S-40 106 6 120Z"
+        <path d="M6 70 C-54 56 -107 84 -171 70 S-290 56 -348 70 L-328 95 L-348 120 C-290 106 -235 134 -171 120 S-54 106 6 120Z"
           fill="#b4233a" stroke="#f0c04f" stroke-width="3.5" stroke-linejoin="round"/>
-        <path id="ny-banner-line" d="M-268 105 C-220 91 -180 119 -130 105 S-40 91 6 105" fill="none"/>
-        <text lang="en"><textPath href="#ny-banner-line" startOffset="52%">Happy New Year!</textPath></text>
-        <text lang="tr"><textPath href="#ny-banner-line" startOffset="52%">Mutlu Yıllar!</textPath></text>
+        <path id="ny-banner-line" d="M-348 105 C-290 91 -235 119 -171 105 S-54 91 6 105" fill="none"/>
+        <text lang="en"><textPath href="#ny-banner-line" startOffset="52%">Happy New Year ${year}!</textPath></text>
+        <text lang="tr"><textPath href="#ny-banner-line" startOffset="52%">Mutlu Yıllar ${year}!</textPath></text>
       </g>
       ${star(12, 128, 7, 0)}${star(34, 150, 5, -0.5)}${star(40, 108, 4, -0.9)}${star(58, 134, 6, -0.3)}${star(20, 168, 4, -0.7)}
       <path d="M212 104 C250 122 275 106 303 95 S400 100 423 83 S520 88 543 71" fill="none" stroke="#7a1626" stroke-width="2.2"/>
