@@ -11,7 +11,8 @@
   const inSeason = (month === 12 && day >= 15) || (month === 1 && day <= 7);
   const preview = new URLSearchParams(location.search).get('newyear') === '1';
   if (!inSeason && !preview) return;
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Visitors who ask for less motion get sparse, slow snow and a still picture of the sleigh
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // The year being celebrated: next year until 31 December, then the current one
   const year = now.getFullYear() + (month === 1 ? 0 : 1);
@@ -20,6 +21,9 @@
     .ny-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
     .ny-sky { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
     .ny-flight { position: absolute; left: 0; top: 0; width: clamp(436px, 60vw, 858px); visibility: hidden; will-change: transform; }
+    .ny-still { position: absolute; z-index: 1; top: 10px; right: 16px; width: clamp(200px, 26vw, 340px); pointer-events: none; }
+    .ny-still .ny-flight { position: relative; width: 100%; visibility: visible; will-change: auto; }
+    .ny-still * { animation: none !important; }
     .ny-flight svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 10px rgba(42, 20, 24, 0.18)); }
     .ny-flight * { transform-box: view-box; }
     .ny-bob { animation: ny-bob 2.6s ease-in-out infinite alternate; }
@@ -126,9 +130,9 @@
         y: Math.random() * h,
         crystal: depth > 0.5, // near flakes are six-armed crystals, far ones soft dots
         r: depth > 0.5 ? 3 + depth * 5 : 1.5 + depth * 3,
-        spin: (Math.random() - 0.5) * 1.2, // radians per second
-        speed: 22 + depth * 45, // px per second
-        sway: 8 + Math.random() * 18,
+        spin: calm ? 0 : (Math.random() - 0.5) * 1.2, // radians per second
+        speed: calm ? 10 + depth * 10 : 22 + depth * 45, // px per second
+        sway: calm ? 0 : 8 + Math.random() * 18,
         phase: Math.random() * Math.PI * 2,
         alpha: 0.4 + depth * 0.5,
       };
@@ -154,7 +158,7 @@
       canvas.width = w * dpr;
       canvas.height = h * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(150, Math.round((w * h) / 9000));
+      const count = calm ? Math.min(60, Math.round((w * h) / 18000)) : Math.min(150, Math.round((w * h) / 9000));
       while (flakes.length < count) flakes.push(makeFlake());
       flakes.length = count;
     };
@@ -191,7 +195,7 @@
       ctx.fillStyle = '#6f9fcc';
       shards.forEach((p) => {
         p.vx *= 1 - 2.5 * dt;
-        p.vy += 160 * dt;
+        p.vy += (calm ? 0 : 160) * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         ctx.globalAlpha = p.life;
@@ -207,10 +211,10 @@
       const count = f.crystal ? 18 : 10;
       for (let i = 0; i < count; i++) {
         const angle = ((i + Math.random()) / count) * Math.PI * 2;
-        const speed = 50 + Math.random() * 110;
+        const speed = (50 + Math.random() * 110) * (calm ? 0.3 : 1);
         shards.push({
           x: f.drawnX, y: f.y,
-          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 30,
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - (calm ? 0 : 30),
           r: 1.2 + Math.random() * (f.crystal ? 2 : 1), life: 1,
         });
       }
@@ -272,7 +276,6 @@
     };
 
     const draw = (t) => {
-      if (!running) return;
       drawFlat();
       const { width, height } = canvas;
       const unit = width / W;
@@ -293,15 +296,26 @@
         ctx.fillStyle = slope > 0 ? `rgba(60, 0, 12, ${slope * 0.16})` : `rgba(255, 255, 255, ${-slope * 0.1})`;
         ctx.fillRect(px, 0, 2, height);
       }
-      requestAnimationFrame(draw);
     };
+    const loop = (t) => {
+      if (!running) return;
+      draw(t);
+      requestAnimationFrame(loop);
+    };
+    const drawStill = () => draw(0);
 
     if (document.fonts) {
-      document.fonts.load(FONT, TEXT.en + TEXT.tr).then(() => { fontsReady = 1; }, () => {});
+      document.fonts.load(FONT, TEXT.en + TEXT.tr).then(() => { fontsReady = 1; if (calm) drawStill(); }, () => {});
     }
     return {
-      start() { if (!running) { running = true; requestAnimationFrame(draw); } },
+      start() { if (!running) { running = true; requestAnimationFrame(loop); } },
       stop() { running = false; },
+      // One motionless picture, redrawn only when the size or language changes
+      still() {
+        drawStill();
+        window.addEventListener('resize', drawStill);
+        new MutationObserver(drawStill).observe(document.documentElement, { attributeFilter: ['data-lang'] });
+      },
     };
   }
 
@@ -309,12 +323,14 @@
   function startSanta() {
     const PAUSE = 12000; // ms between two flights
     const sky = document.createElement('div');
-    sky.className = 'ny-sky';
+    sky.className = calm ? 'ny-still' : 'ny-sky';
     sky.setAttribute('aria-hidden', 'true');
     sky.innerHTML = `<div class="ny-flight">${SCENE}<canvas class="ny-flag"></canvas></div>`;
     document.body.append(sky);
     const sleigh = sky.firstElementChild;
     const flag = createFlag(sleigh.querySelector('.ny-flag'));
+
+    if (calm) { flag.still(); return; }
 
     const fly = () => {
       flag.start();
