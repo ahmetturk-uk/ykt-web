@@ -1,4 +1,5 @@
-// New Year decoration: falling snow and Santa's sleigh flying across the page.
+// New Year decoration: falling snow and Santa's sleigh flying across the page
+// with a greeting banner in the page language. Clicking or tapping a snowflake bursts it.
 // Self-contained: to remove it, delete this file and its <script> tags.
 // Runs every year from 15 December to 7 January (visitor's local date).
 // Preview at any other time by adding ?newyear=1 to the address.
@@ -15,7 +16,7 @@
   const CSS = `
     .ny-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
     .ny-sky { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
-    .ny-flight { position: absolute; left: 0; top: 0; width: clamp(300px, 42vw, 600px); visibility: hidden; will-change: transform; }
+    .ny-flight { position: absolute; left: 0; top: 0; width: clamp(430px, 60vw, 850px); visibility: hidden; will-change: transform; }
     .ny-flight svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 10px rgba(42, 20, 24, 0.18)); }
     .ny-flight * { transform-box: view-box; }
     .ny-bob { animation: ny-bob 2.6s ease-in-out infinite alternate; }
@@ -23,10 +24,13 @@
     .ny-leg-a { animation: ny-leg 0.7s ease-in-out infinite alternate; }
     .ny-leg-b { animation: ny-leg 0.7s ease-in-out infinite alternate-reverse; }
     .ny-wave { animation: ny-wave 0.6s ease-in-out infinite alternate; }
+    .ny-banner { animation: ny-banner 1.7s ease-in-out infinite alternate; }
+    .ny-banner text { font: 800 28px 'Plus Jakarta Sans', sans-serif; fill: #fff; text-anchor: middle; }
     .ny-star { animation: ny-star 1.2s ease-in-out infinite alternate; }
     @keyframes ny-bob { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
     @keyframes ny-leg { from { transform: rotate(-24deg); } to { transform: rotate(26deg); } }
     @keyframes ny-wave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+    @keyframes ny-banner { from { transform: rotate(-2.5deg) skewY(-1.5deg); } to { transform: rotate(2.5deg) skewY(1.5deg); } }
     @keyframes ny-star { from { opacity: 0.15; } to { opacity: 1; } }
     @media print { .ny-snow, .ny-sky { display: none; } }
   `;
@@ -61,7 +65,16 @@
       d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z"/>`;
 
   const SCENE = `
-    <svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg">
+    <svg viewBox="-275 0 915 190" xmlns="http://www.w3.org/2000/svg">
+      <!-- greeting banner towed by the sleigh -->
+      <g class="ny-banner" style="transform-origin:54px 94px">
+        <path d="M54 94 L6 73 M54 94 L6 117" stroke="#7a1626" stroke-width="2.2"/>
+        <path d="M6 70 C-40 56 -80 84 -130 70 S-220 56 -268 70 L-248 95 L-268 120 C-220 106 -180 134 -130 120 S-40 106 6 120Z"
+          fill="#b4233a" stroke="#f0c04f" stroke-width="3.5" stroke-linejoin="round"/>
+        <path id="ny-banner-line" d="M-268 105 C-220 91 -180 119 -130 105 S-40 91 6 105" fill="none"/>
+        <text lang="en"><textPath href="#ny-banner-line" startOffset="52%">Happy New Year!</textPath></text>
+        <text lang="tr"><textPath href="#ny-banner-line" startOffset="52%">Mutlu Yıllar!</textPath></text>
+      </g>
       ${star(12, 128, 7, 0)}${star(34, 150, 5, -0.5)}${star(40, 108, 4, -0.9)}${star(58, 134, 6, -0.3)}${star(20, 168, 4, -0.7)}
       <path d="M212 104 C250 122 275 106 303 95 S400 100 423 83 S520 88 543 71" fill="none" stroke="#7a1626" stroke-width="2.2"/>
       ${reindeer(250, 48, 0, false)}${reindeer(370, 36, -0.35, false)}${reindeer(490, 24, -0.7, true)}
@@ -108,7 +121,7 @@
     canvas.setAttribute('aria-hidden', 'true');
     document.body.append(canvas);
     const ctx = canvas.getContext('2d');
-    let w, h, flakes = [];
+    let w, h, flakes = [], shards = [];
 
     const makeFlake = () => {
       const depth = Math.random(); // 0 = far, 1 = near
@@ -165,6 +178,7 @@
         f.y += f.speed * dt;
         if (f.y > h + 10) { f.y = -10; f.x = Math.random() * w; }
         const x = f.x + Math.sin(t / 1400 + f.phase) * f.sway;
+        f.drawnX = x;
         ctx.globalAlpha = f.alpha;
         ctx.beginPath();
         if (f.crystal) {
@@ -176,9 +190,53 @@
           ctx.fill();
         }
       });
+      // Pieces of burst flakes: fly outwards, fall and fade
+      shards = shards.filter((p) => (p.life -= dt / 0.8) > 0);
+      ctx.fillStyle = '#6f9fcc';
+      shards.forEach((p) => {
+        p.vx *= 1 - 2.5 * dt;
+        p.vy += 160 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        ctx.globalAlpha = p.life;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * (0.4 + 0.6 * p.life), 0, Math.PI * 2);
+        ctx.fill();
+      });
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
+
+    const burst = (f) => {
+      const count = f.crystal ? 18 : 10;
+      for (let i = 0; i < count; i++) {
+        const angle = ((i + Math.random()) / count) * Math.PI * 2;
+        const speed = 50 + Math.random() * 110;
+        shards.push({
+          x: f.drawnX, y: f.y,
+          vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 30,
+          r: 1.2 + Math.random() * (f.crystal ? 2 : 1), life: 1,
+        });
+      }
+      f.y = -10; // the flake starts again from the top
+      f.x = Math.random() * w;
+    };
+
+    // The snow lies behind the page, so find the flake nearest to the click ourselves.
+    // Scrolling by touch ends in pointercancel, and drags are ignored, so only real taps count.
+    let down = null;
+    document.addEventListener('pointerdown', (e) => { down = e.isPrimary && e.button === 0 ? e : null; });
+    document.addEventListener('pointerup', (e) => {
+      if (!down || !e.isPrimary || Math.hypot(e.clientX - down.clientX, e.clientY - down.clientY) > 8) return;
+      if (e.target.closest && e.target.closest('a, button, input, textarea, select, label, img')) return;
+      const reach = e.pointerType === 'mouse' ? 10 : 20; // fingers are less precise
+      let hit = null, best = Infinity;
+      flakes.forEach((f) => {
+        const distance = Math.hypot(f.drawnX - e.clientX, f.y - e.clientY) - f.r;
+        if (distance < reach && distance < best) { best = distance; hit = f; }
+      });
+      if (hit) burst(hit);
+    });
   }
 
   // ---------- Santa ----------
@@ -198,7 +256,7 @@
       const at = (x, dy, deg) => ({ visibility: 'visible', transform: `translate(${x}px, ${y + dy}px) rotate(${deg}deg)` });
       const flight = sleigh.animate(
         [at(-width - 40, 50, -5), at((vw - width) / 2, 0, 0), at(vw + 40, -50, -5)],
-        { duration: 9000 + vw * 3, easing: 'linear' }
+        { duration: 10000 + vw * 3.2, easing: 'linear' }
       );
       flight.onfinish = () => setTimeout(fly, PAUSE);
     };
