@@ -1,5 +1,5 @@
 // New Year decoration: falling snow and Santa's sleigh flying across the page
-// with a greeting banner in the page language. Clicking or tapping a snowflake bursts it.
+// with a greeting flag in the page language and the new year on the sleigh. Clicking or tapping a snowflake bursts it.
 // Self-contained: to remove it, delete this file and its <script> tags.
 // Runs every year from 15 December to 7 January (visitor's local date).
 // Preview at any other time by adding ?newyear=1 to the address.
@@ -19,7 +19,7 @@
   const CSS = `
     .ny-snow { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
     .ny-sky { position: fixed; inset: 0; z-index: 20; overflow: hidden; pointer-events: none; }
-    .ny-flight { position: absolute; left: 0; top: 0; width: clamp(470px, 65vw, 925px); visibility: hidden; will-change: transform; }
+    .ny-flight { position: absolute; left: 0; top: 0; width: clamp(436px, 60vw, 858px); visibility: hidden; will-change: transform; }
     .ny-flight svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 10px 10px rgba(42, 20, 24, 0.18)); }
     .ny-flight * { transform-box: view-box; }
     .ny-bob { animation: ny-bob 2.6s ease-in-out infinite alternate; }
@@ -27,13 +27,13 @@
     .ny-leg-a { animation: ny-leg 0.7s ease-in-out infinite alternate; }
     .ny-leg-b { animation: ny-leg 0.7s ease-in-out infinite alternate-reverse; }
     .ny-wave { animation: ny-wave 0.6s ease-in-out infinite alternate; }
-    .ny-banner { animation: ny-banner 1.7s ease-in-out infinite alternate; }
-    .ny-banner text { font: 800 28px 'Plus Jakarta Sans', sans-serif; fill: #fff; text-anchor: middle; }
+    /* Covers x -285..10, y 40..150 of the drawing's viewBox */
+    .ny-flag { position: absolute; left: 0; top: 21.05%; width: 31.89%; height: 57.9%; }
+    .ny-year { font: 800 25px 'Plus Jakarta Sans', sans-serif; letter-spacing: 2px; fill: #f7d774; text-anchor: middle; }
     .ny-star { animation: ny-star 1.2s ease-in-out infinite alternate; }
     @keyframes ny-bob { from { transform: translateY(-4px); } to { transform: translateY(4px); } }
     @keyframes ny-leg { from { transform: rotate(-24deg); } to { transform: rotate(26deg); } }
     @keyframes ny-wave { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
-    @keyframes ny-banner { from { transform: rotate(-2.5deg) skewY(-1.5deg); } to { transform: rotate(2.5deg) skewY(1.5deg); } }
     @keyframes ny-star { from { opacity: 0.15; } to { opacity: 1; } }
     @media print { .ny-snow, .ny-sky { display: none; } }
   `;
@@ -68,16 +68,9 @@
       d="M${x} ${y - r} Q${x} ${y} ${x + r} ${y} Q${x} ${y} ${x} ${y + r} Q${x} ${y} ${x - r} ${y} Q${x} ${y} ${x} ${y - r}Z"/>`;
 
   const SCENE = `
-    <svg viewBox="-357 0 997 190" xmlns="http://www.w3.org/2000/svg">
-      <!-- greeting banner towed by the sleigh -->
-      <g class="ny-banner" style="transform-origin:54px 94px">
-        <path d="M54 94 L6 73 M54 94 L6 117" stroke="#7a1626" stroke-width="2.2"/>
-        <path d="M6 70 C-54 56 -107 84 -171 70 S-290 56 -348 70 L-328 95 L-348 120 C-290 106 -235 134 -171 120 S-54 106 6 120Z"
-          fill="#b4233a" stroke="#f0c04f" stroke-width="3.5" stroke-linejoin="round"/>
-        <path id="ny-banner-line" d="M-348 105 C-290 91 -235 119 -171 105 S-54 91 6 105" fill="none"/>
-        <text lang="en"><textPath href="#ny-banner-line" startOffset="52%">Happy New Year ${year}!</textPath></text>
-        <text lang="tr"><textPath href="#ny-banner-line" startOffset="52%">Mutlu Yıllar ${year}!</textPath></text>
-      </g>
+    <svg viewBox="-285 0 925 190" xmlns="http://www.w3.org/2000/svg">
+      <!-- ropes to the greeting flag, which is drawn on a canvas -->
+      <path d="M54 94 L5 73 M54 94 L5 117" stroke="#7a1626" stroke-width="2.2"/>
       ${star(12, 128, 7, 0)}${star(34, 150, 5, -0.5)}${star(40, 108, 4, -0.9)}${star(58, 134, 6, -0.3)}${star(20, 168, 4, -0.7)}
       <path d="M212 104 C250 122 275 106 303 95 S400 100 423 83 S520 88 543 71" fill="none" stroke="#7a1626" stroke-width="2.2"/>
       ${reindeer(250, 48, 0, false)}${reindeer(370, 36, -0.35, false)}${reindeer(490, 24, -0.7, true)}
@@ -113,7 +106,7 @@
         <path d="M66 160 H200 C222 160 228 142 216 136 C209 133 204 140 209 144" fill="none" stroke="#c8963e" stroke-width="5.5" stroke-linecap="round"/>
         <path d="M62 84 C54 78 46 86 52 94 C62 106 62 148 92 150 H178 C202 150 212 130 214 106 C202 116 190 118 172 118 H112 C90 118 82 98 62 84Z" fill="#8c1c2c"/>
         <path d="M62 84 C82 98 90 118 112 118 H172 C190 118 202 116 214 106" fill="none" stroke="#f0c04f" stroke-width="4.5" stroke-linecap="round"/>
-        <path d="M88 136 C112 144 160 144 192 134" fill="none" stroke="#f0c04f" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+        <text class="ny-year" x="137" y="143">${year}</text>
       </g>
     </svg>`;
 
@@ -242,17 +235,89 @@
     });
   }
 
+  // ---------- Greeting flag ----------
+  // Flag and lettering are drawn flat once, then shifted column by column along a
+  // travelling wave, so the text always bends exactly with the cloth.
+  function createFlag(canvas) {
+    const W = 295, H = 110; // size in viewBox units
+    const FONT = "800 28px 'Plus Jakarta Sans', sans-serif";
+    const TEXT = { en: 'Happy New Year!', tr: 'Mutlu Yıllar!' };
+    const ctx = canvas.getContext('2d');
+    const flat = document.createElement('canvas');
+    let drawnFor = '', fontsReady = 0, running = false;
+
+    const drawFlat = () => {
+      const lang = document.documentElement.dataset.lang === 'tr' ? 'tr' : 'en';
+      const width = Math.round(canvas.offsetWidth * Math.min(window.devicePixelRatio || 1, 2));
+      const key = [lang, width, fontsReady].join();
+      if (key === drawnFor) return;
+      drawnFor = key;
+      canvas.width = flat.width = width;
+      canvas.height = flat.height = Math.round((width * H) / W);
+      const c = flat.getContext('2d');
+      c.scale(width / W, width / W);
+      c.beginPath();
+      [[291, 30], [9, 30], [29, 55], [9, 80], [291, 80]].forEach(([x, y]) => c.lineTo(x, y));
+      c.closePath();
+      c.fillStyle = '#b4233a';
+      c.fill();
+      c.strokeStyle = '#f0c04f';
+      c.lineWidth = 3.5;
+      c.lineJoin = 'round';
+      c.stroke();
+      c.font = FONT;
+      c.textAlign = 'center';
+      c.fillStyle = '#fff';
+      c.fillText(TEXT[lang], 161, 65);
+    };
+
+    const draw = (t) => {
+      if (!running) return;
+      drawFlat();
+      const { width, height } = canvas;
+      const unit = width / W;
+      ctx.clearRect(0, 0, width, height);
+      ctx.globalCompositeOperation = 'source-over';
+      const phase = (x) => (x / 190) * Math.PI * 2 + t / 330;
+      // Held still at the ropes (right), swinging more towards the free end (left)
+      const swing = (x) => 8 * Math.min(1, (W - 4 - x) / 150);
+      for (let px = 0; px < width; px++) {
+        const x = px / unit;
+        ctx.drawImage(flat, px, 0, 1, height, px, Math.sin(phase(x)) * swing(x) * unit, 1, height);
+      }
+      // Soft light and shade on the folds
+      ctx.globalCompositeOperation = 'source-atop';
+      for (let px = 0; px < width; px += 2) {
+        const x = px / unit;
+        const slope = (Math.cos(phase(x)) * swing(x)) / 8;
+        ctx.fillStyle = slope > 0 ? `rgba(60, 0, 12, ${slope * 0.16})` : `rgba(255, 255, 255, ${-slope * 0.1})`;
+        ctx.fillRect(px, 0, 2, height);
+      }
+      requestAnimationFrame(draw);
+    };
+
+    if (document.fonts) {
+      document.fonts.load(FONT, TEXT.en + TEXT.tr).then(() => { fontsReady = 1; }, () => {});
+    }
+    return {
+      start() { if (!running) { running = true; requestAnimationFrame(draw); } },
+      stop() { running = false; },
+    };
+  }
+
   // ---------- Santa ----------
   function startSanta() {
     const PAUSE = 12000; // ms between two flights
     const sky = document.createElement('div');
     sky.className = 'ny-sky';
     sky.setAttribute('aria-hidden', 'true');
-    sky.innerHTML = `<div class="ny-flight">${SCENE}</div>`;
+    sky.innerHTML = `<div class="ny-flight">${SCENE}<canvas class="ny-flag"></canvas></div>`;
     document.body.append(sky);
     const sleigh = sky.firstElementChild;
+    const flag = createFlag(sleigh.querySelector('.ny-flag'));
 
     const fly = () => {
+      flag.start();
       const vw = window.innerWidth;
       const width = sleigh.offsetWidth;
       const y = window.innerHeight * (0.08 + Math.random() * 0.4);
@@ -261,7 +326,7 @@
         [at(-width - 40, 50, -5), at((vw - width) / 2, 0, 0), at(vw + 40, -50, -5)],
         { duration: 10000 + vw * 3.2, easing: 'linear' }
       );
-      flight.onfinish = () => setTimeout(fly, PAUSE);
+      flight.onfinish = () => { flag.stop(); setTimeout(fly, PAUSE); };
     };
     setTimeout(fly, 800);
   }
